@@ -1,0 +1,244 @@
+<!--
+  ============================================================================
+  TEMPLATE DEL SIMULADOR DE TRADING - EJERCICIO 1
+  ============================================================================
+
+  CONCEPTOS DE TEMPLATE QUE SE ENSENAN AQUI:
+
+  1. INTERPOLACION {{ }}
+     Muestra el valor de una expresion de TypeScript en el HTML.
+     Ejemplo: {{ precio() }} muestra el valor actual del signal "precio".
+     Nota: como "precio" es un signal, se llama como funcion con parentesis.
+
+  2. ENLACE DE PROPIEDADES [propiedad]="expresion"
+     Enlaza una propiedad del DOM a una expresion de TypeScript.
+     Ejemplo: [style.color]="cambioColor()" cambia el color del texto
+              segun el valor que retorne el computed "cambioColor".
+     Ejemplo: [disabled]="!puedeComprar()" deshabilita un boton cuando
+              el computed "puedeComprar" retorna false.
+
+  3. ENLACE DE EVENTOS (evento)="metodo()"
+     Ejecuta un metodo del componente cuando ocurre un evento del DOM.
+     Ejemplo: (click)="comprar()" ejecuta el metodo comprar() al hacer click.
+
+  4. PIPES (tuberias) | pipe
+     Transforman datos para su visualizacion sin cambiar el valor original.
+     Ejemplo: {{ precio() | currency:'USD':'symbol':'1.0-0' }}
+     El pipe "currency" formatea un numero como moneda:
+       - 'USD' = moneda en dolares
+       - 'symbol' = muestra el simbolo $ en vez de "USD"
+       - '1.0-0' = formato de digitos: minimo 1 entero, 0 a 0 decimales
+       Resultado: 25000 se muestra como "$25,000"
+
+  5. FLUJO DE CONTROL @if / @else if / @else (NUEVO en Angular 17+)
+     Sintaxis moderna que REEMPLAZA a la directiva *ngIf de versiones anteriores.
+
+     SINTAXIS NUEVA (Angular 17/21):        SINTAXIS VIEJA (antes de Angular 17):
+     @if (condicion) {                      <div *ngIf="condicion; else otro">
+       <div>Contenido</div>                   <div>Contenido</div>
+     } @else {                              </div>
+       <div>Otro contenido</div>            <ng-template #otro>
+     }                                        <div>Otro contenido</div>
+                                            </ng-template>
+
+     La nueva sintaxis es mucho mas legible y parecida a JavaScript.
+
+  6. FLUJO DE CONTROL @for con track (NUEVO en Angular 17+)
+     Sintaxis moderna que REEMPLAZA a la directiva *ngFor.
+
+     SINTAXIS NUEVA (Angular 17/21):        SINTAXIS VIEJA (antes de Angular 17):
+     @for (item of lista(); track item.id) {  <div *ngFor="let item of lista;
+       <div>{{ item.nombre }}</div>                  trackBy: trackById">
+     }                                          <div>{{ item.nombre }}</div>
+                                              </div>
+
+     "track" es OBLIGATORIO en @for. Le dice a Angular como identificar
+     cada elemento de forma unica para optimizar las actualizaciones del DOM.
+     Sin track, Angular tendria que destruir y recrear TODOS los elementos
+     cada vez que el arreglo cambie. Con track, solo actualiza los que cambiaron.
+
+  7. ENLACE DE CLASES CSS [class.nombreClase]="condicion"
+     Agrega o quita una clase CSS condicionalmente.
+     Ejemplo: [class.compra]="transaccion.tipo === 'compra'"
+     Si la condicion es true, se agrega la clase "compra" al elemento.
+     Si es false, se quita la clase.
+
+  ============================================================================
+-->
+
+<div class="trading-container">
+  <header class="trading-header">
+    <h2>Simulador de Trading - Bitcoin</h2>
+
+    <!-- (click)="resetear()": ENLACE DE EVENTO
+         Al hacer click en este boton, se ejecuta el metodo resetear()
+         del componente TypeScript, que restaura todos los signals a
+         sus valores iniciales. -->
+    <button class="btn-reset" (click)="resetear()">Resetear</button>
+  </header>
+
+  <div class="main-panel">
+    <div class="market-info">
+      <h3>Precio Actual de Bitcoin</h3>
+      <div class="precio-display">
+        <!-- [style.color]="cambioColor()": ENLACE DE ESTILO DINAMICO
+             Cambia el color CSS del texto segun el valor del computed cambioColor().
+             Si el precio subio => 'green', si bajo => 'red', si igual => 'gray'.
+             Angular aplica esto directamente en el atributo style del elemento. -->
+        <span class="precio-valor" [style.color]="cambioColor()">
+          <!-- {{ precio() | currency:'USD':'symbol':'1.0-0' }}: INTERPOLACION CON PIPE
+               1. precio() lee el valor actual del signal "precio"
+               2. El pipe currency lo formatea como moneda: $25,000
+               El pipe NO modifica el signal, solo transforma la visualizacion. -->
+          {{ precio() | currency: 'USD' : 'symbol' : '1.0-0' }}
+        </span>
+        <span class="precio-indicador" [style.color]="cambioColor()">
+          <!-- @if / @else if: FLUJO DE CONTROL CONDICIONAL
+               Muestra el cambio de precio respecto al anterior.
+               - Si el precio subio, muestra la diferencia con un "+" adelante
+               - Si el precio bajo, muestra la diferencia (que ya es negativa)
+               - Si es igual, no muestra nada (no hay bloque @else)
+
+               Nota: precio() y precioAnterior() son llamadas a signals.
+               Angular detecta estas dependencias y re-evalua la condicion
+               cada vez que cualquiera de los dos signals cambie. -->
+          @if (precio() > precioAnterior()) {
+            <span>+{{ precio() - precioAnterior() }}</span>
+          } @else if (precio() < precioAnterior()) {
+            <span>{{ precio() - precioAnterior() }}</span>
+          }
+        </span>
+      </div>
+
+      <!-- @if (esOportunidad()): RENDERIZADO CONDICIONAL
+           Solo muestra esta alerta cuando el computed esOportunidad() retorna true
+           (cuando el precio esta por debajo de $24,000).
+           Si esOportunidad() es false, este <div> NO EXISTE en el DOM.
+           No esta oculto con CSS, literalmente no se crea. -->
+      @if (esOportunidad()) {
+        <div class="alerta-oportunidad">OPORTUNIDAD DE COMPRA! Precio bajo detectado</div>
+      }
+
+      <!-- (click)="actualizarMercado()": Al hacer click, genera un nuevo
+           precio aleatorio y actualiza el mercado. -->
+      <button class="btn-primary" (click)="actualizarMercado()">Actualizar Mercado</button>
+    </div>
+
+    <div class="trading-panel">
+      <h3>Tu Portafolio</h3>
+
+      <div class="stats">
+        <div class="stat-item">
+          <span class="stat-label">Saldo disponible:</span>
+          <!-- saldo() lee el signal del saldo y el pipe currency lo formatea -->
+          <span class="stat-value">{{ saldo() | currency: 'USD' : 'symbol' : '1.0-0' }}</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">BTC poseidos:</span>
+          <!-- btcPoseidos() muestra cuantos Bitcoin tiene el usuario.
+               No necesita pipe de moneda porque es una cantidad, no dolares. -->
+          <span class="stat-value">{{ btcPoseidos() }} BTC</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Valor en BTC:</span>
+          <!-- valorCartera() es un COMPUTED que multiplica btcPoseidos * precio.
+               Se actualiza automaticamente cuando cualquiera de esos signals cambia. -->
+          <span class="stat-value">{{
+            valorCartera() | currency: 'USD' : 'symbol' : '1.0-0'
+          }}</span>
+        </div>
+        <div class="stat-item destacado">
+          <span class="stat-label">Patrimonio Total:</span>
+          <!-- patrimonioTotal() es un computed que suma saldo + valorCartera.
+               Es un computed que depende de OTRO computed (valorCartera).
+               Angular resuelve toda la cadena automaticamente. -->
+          <span class="stat-value">{{
+            patrimonioTotal() | currency: 'USD' : 'symbol' : '1.0-0'
+          }}</span>
+        </div>
+      </div>
+
+      <div class="acciones">
+        <!-- [disabled]="!puedeComprar()": ENLACE DE ATRIBUTO
+             La propiedad "disabled" del boton se enlaza al valor INVERSO
+             de puedeComprar() (nota el ! de negacion).
+             - Si puedeComprar() es true  => !true = false  => boton HABILITADO
+             - Si puedeComprar() es false => !false = true  => boton DESHABILITADO
+
+             (click)="comprar()": Al hacer click, ejecuta el metodo comprar()
+
+             Dentro del boton, se usa interpolacion para mostrar el precio
+             actual dentro del texto del boton, con formato de moneda. -->
+        <button class="btn-comprar" (click)="comprar()" [disabled]="!puedeComprar()">
+          Comprar 1 BTC ({{ precio() | currency: 'USD' : 'symbol' : '1.0-0' }})
+        </button>
+
+        <!-- [disabled]="btcPoseidos() === 0": Deshabilita el boton de vender
+             cuando el usuario no tiene ningun Bitcoin.
+             btcPoseidos() lee el signal directamente en la expresion. -->
+        <button class="btn-vender" (click)="vender()" [disabled]="btcPoseidos() === 0">
+          Vender 1 BTC
+        </button>
+      </div>
+
+      <!-- @if (!puedeComprar()): Muestra un mensaje de advertencia
+           cuando el saldo es insuficiente para comprar. -->
+      @if (!puedeComprar()) {
+        <p class="advertencia">Saldo insuficiente para comprar</p>
+      }
+    </div>
+  </div>
+
+  <div class="historial">
+    <h3>Historial de Transacciones</h3>
+
+    <!-- @if / @else: CONDICIONAL CON ALTERNATIVA
+         Verifica si el arreglo de transacciones esta vacio.
+         transacciones() retorna el arreglo, y .length nos da su longitud.
+         - Si length === 0 (no hay transacciones) => muestra mensaje "No hay..."
+         - Si hay transacciones (@else) => muestra la lista -->
+    @if (transacciones().length === 0) {
+      <p class="sin-transacciones">No hay transacciones aun</p>
+    } @else {
+      <div class="lista-transacciones">
+        <!-- @for: ITERACION SOBRE UNA LISTA
+             Recorre cada elemento del arreglo transacciones() y crea un <div>
+             por cada uno.
+
+             "transaccion of transacciones()": Declara la variable local
+             "transaccion" que representa el elemento actual en cada iteracion.
+             transacciones() llama al signal para obtener el arreglo.
+
+             "track transaccion.id": OBLIGATORIO en @for.
+             Le dice a Angular que use el campo "id" para identificar
+             cada elemento de forma unica. Esto optimiza el rendimiento:
+             cuando el arreglo cambia, Angular solo actualiza los elementos
+             que realmente cambiaron en vez de recrear toda la lista.
+
+             [class.compra]="transaccion.tipo === 'compra'": ENLACE DE CLASE CSS
+             Agrega la clase CSS "compra" al <div> si el tipo de transaccion
+             es 'compra'. Si es 'venta', no se agrega la clase.
+             Esto permite aplicar estilos diferentes a compras vs ventas. -->
+        @for (transaccion of transacciones(); track transaccion.id) {
+          <div class="transaccion-item" [class.compra]="transaccion.tipo === 'compra'">
+            <span class="transaccion-tipo">
+              <!-- OPERADOR TERNARIO en interpolacion:
+                   condicion ? valorSiTrue : valorSiFalse
+                   Muestra "COMPRA" o "VENTA" segun el tipo de transaccion. -->
+              {{ transaccion.tipo === 'compra' ? 'COMPRA' : 'VENTA' }}
+            </span>
+            <span class="transaccion-precio">
+              <!-- Pipe currency aplicado al precio de cada transaccion individual -->
+              {{ transaccion.precio | currency: 'USD' : 'symbol' : '1.0-0' }}
+            </span>
+            <span class="transaccion-fecha">
+              <!-- Pipe date con formato 'short': muestra fecha y hora abreviadas
+                   Ejemplo: "1/15/25, 3:30 PM" -->
+              {{ transaccion.fecha | date: 'medium' }}
+            </span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,364 @@
+.delivery-container {
+  max-width: 1200px;
+  margin: 20px auto;
+  padding: 30px;
+  font-family: 'Arial', sans-serif;
+  background: #f5f5f5;
+  min-height: 100vh;
+}
+
+.delivery-header {
+  text-align: center;
+  margin-bottom: 40px;
+  padding: 30px;
+  background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+  color: white;
+  border-radius: 15px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+}
+
+.delivery-header h1 {
+  margin: 0 0 10px 0;
+  font-size: 2.5em;
+}
+
+.delivery-header p {
+  margin: 0;
+  font-size: 1.2em;
+  opacity: 0.9;
+}
+
+.estado-pedido {
+  background: white;
+  border-radius: 15px;
+  padding: 40px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  margin-bottom: 30px;
+}
+
+.estado-icono {
+  font-size: 5em;
+  text-align: center;
+  margin-bottom: 20px;
+  animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.estado-pedido h2 {
+  text-align: center;
+  margin: 0 0 30px 0;
+  font-size: 2em;
+  color: #333;
+}
+
+.progreso-container {
+  height: 40px;
+  background: #e0e0e0;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 15px;
+}
+
+.progreso-barra {
+  height: 100%;
+  transition: width 0.5s ease-out, background-color 0.3s;
+  box-shadow: 0 0 20px currentColor;
+}
+
+.progreso-info {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 30px;
+  color: #666;
+  font-size: 1.1em;
+}
+
+.estados-visuales {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 40px 0;
+}
+
+.estado-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  opacity: 0.4;
+  transition: all 0.3s;
+}
+
+.estado-item.activo {
+  opacity: 1;
+}
+
+.estado-circulo {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #e0e0e0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5em;
+  transition: all 0.3s;
+}
+
+.estado-item.activo .estado-circulo {
+  background: linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%);
+  box-shadow: 0 5px 20px rgba(76, 175, 80, 0.4);
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.estado-linea {
+  flex: 0.5;
+  height: 4px;
+  background: #e0e0e0;
+  transition: all 0.5s;
+}
+
+.estado-linea.activo {
+  background: #4CAF50;
+}
+
+.pedido-detalle {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 25px;
+  background: #f5f5f5;
+  border-radius: 10px;
+  margin: 30px 0;
+}
+
+.pedido-imagen {
+  font-size: 4em;
+}
+
+.pedido-info h3 {
+  margin: 0 0 8px 0;
+  color: #333;
+}
+
+.pedido-info p {
+  margin: 0 0 10px 0;
+  color: #666;
+}
+
+.pedido-precio {
+  font-size: 1.5em;
+  font-weight: bold;
+  color: #ff6b6b;
+}
+
+.acciones-pedido {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+}
+
+.btn-accion {
+  padding: 15px 30px;
+  font-size: 1.1em;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: all 0.3s;
+}
+
+.btn-nuevo {
+  background: linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%);
+  color: white;
+}
+
+.btn-nuevo:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 20px rgba(76, 175, 80, 0.4);
+}
+
+.btn-cancelar {
+  background: linear-gradient(135deg, #f44336 0%, #e91e63 100%);
+  color: white;
+}
+
+.btn-cancelar:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 20px rgba(244, 67, 54, 0.4);
+}
+
+.menu-container {
+  background: white;
+  border-radius: 15px;
+  padding: 40px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.menu-container h2 {
+  margin: 0 0 30px 0;
+  font-size: 2em;
+  color: #333;
+  text-align: center;
+}
+
+.plato-seleccionado-info {
+  text-align: center;
+  padding: 15px;
+  background: #e8f5e9;
+  border-radius: 10px;
+  margin-bottom: 30px;
+  color: #2e7d32;
+  font-size: 1.1em;
+}
+
+.platos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 25px;
+  margin-bottom: 30px;
+}
+
+.plato-card {
+  background: #fff;
+  border: 3px solid #e0e0e0;
+  border-radius: 15px;
+  padding: 25px;
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.plato-card:hover {
+  border-color: #ff6b6b;
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+.plato-card.seleccionado {
+  border-color: #4CAF50;
+  background: #f1f8f4;
+}
+
+.plato-imagen {
+  font-size: 5em;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.plato-info h3 {
+  margin: 0 0 10px 0;
+  color: #333;
+  font-size: 1.3em;
+}
+
+.plato-info p {
+  margin: 0 0 15px 0;
+  color: #666;
+  font-size: 0.9em;
+  line-height: 1.4;
+}
+
+.plato-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.plato-precio {
+  font-size: 1.5em;
+  font-weight: bold;
+  color: #ff6b6b;
+}
+
+.plato-tiempo {
+  color: #999;
+  font-size: 0.9em;
+}
+
+.check-seleccionado {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  width: 40px;
+  height: 40px;
+  background: #4CAF50;
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5em;
+  font-weight: bold;
+  animation: checkAppear 0.3s ease-out;
+}
+
+@keyframes checkAppear {
+  from { transform: scale(0) rotate(-180deg); opacity: 0; }
+  to { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+.boton-ordenar-container {
+  text-align: center;
+}
+
+.btn-ordenar {
+  padding: 20px 50px;
+  font-size: 1.3em;
+  background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+  color: white;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: all 0.3s;
+  box-shadow: 0 5px 15px rgba(255, 107, 107, 0.3);
+}
+
+.btn-ordenar:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(255, 107, 107, 0.5);
+}
+
+.btn-ordenar:disabled {
+  background: #bdbdbd;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+@media (max-width: 768px) {
+  .delivery-container {
+    padding: 15px;
+  }
+
+  .platos-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .estados-visuales {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .estado-linea {
+    width: 4px;
+    height: 40px;
+    flex: initial;
+  }
+
+  .pedido-detalle {
+    flex-direction: column;
+    text-align: center;
+  }
+}

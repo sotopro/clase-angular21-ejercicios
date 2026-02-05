@@ -1,0 +1,518 @@
+<!--
+  =====================================================================
+  TEMPLATE DEL EJERCICIO 6: SIMULADOR DE DELIVERY
+  =====================================================================
+
+  CONCEPTOS DE TEMPLATE QUE SE ENSENAN AQUI:
+
+  1. @if con comparacion de signals:
+     Compara el VALOR del signal con un string literal.
+     El signal se invoca como funcion () para obtener su valor actual.
+
+  2. Propiedades de computed signals en interpolacion:
+     Invocamos el computed y accedemos a una propiedad del objeto retornado.
+     El computed retorna un objeto con propiedades texto, icono y color.
+
+  3. Property binding con [style.propiedad]:
+     [style.width.%]="progreso()" - El .% es un SUFIJO DE UNIDAD de Angular.
+     Angular automaticamente agrega "%" al valor. Equivale a style="width: 45%".
+     [style.background-color]="estadoActual().color" - Binding directo al color.
+
+  4. Metodos JavaScript en interpolacion:
+     progreso().toFixed(0) - Podemos llamar metodos JS sobre el valor
+     del signal. toFixed(0) redondea a 0 decimales y retorna un string.
+
+  5. [class.nombre] con expresiones:
+     [class.activo]="estadoPedido() === 'preparando'" - Agrega la clase CSS
+     'activo' solo si la expresion es true. Es el CLASS BINDING condicional.
+
+  6. Non-null assertion (!) en template:
+     platoSeleccionado()!.nombre - El ! le dice a TypeScript "no es null".
+     SOLO lo usamos dentro de bloques donde ya verificamos que no es null.
+
+  7. Optional chaining (?) en template:
+     platoSeleccionado()?.id - El ? retorna undefined si es null en lugar
+     de lanzar un error. Es SEGURO usarlo sin verificacion previa.
+     ? vs !: El ? es DEFENSIVO (maneja null), el ! es ASERTIVO (ignora null).
+
+  8. @for con track:
+     Itera sobre el array del signal.
+     'track plato.id' optimiza el renderizado para que Angular sepa cual es cual.
+
+  9. [disabled] con computed:
+     [disabled]="!puedeOrdenar()" - Deshabilita el boton cuando el computed
+     retorna false (no hay plato seleccionado).
+
+  10. @if/@else condicional:
+      Muestra uno u otro bloque segun la condicion.
+  =====================================================================
+-->
+
+<!-- =====================================================================
+     CONTENEDOR PRINCIPAL
+     Envuelve toda la aplicacion del simulador de delivery
+     ===================================================================== -->
+<div class="delivery-container">
+
+  <!-- =====================================================================
+       HEADER - Cabecera de la aplicacion
+       Muestra el titulo y subtitulo. No usa signals ni logica Angular,
+       es HTML estatico puro.
+       ===================================================================== -->
+  <header class="delivery-header">
+    <h1>Fast Delivery App</h1>
+    <p>Tu comida favorita en minutos</p>
+  </header>
+
+  <!-- =====================================================================
+       BLOQUE 1: VISTA DE SEGUIMIENTO DEL PEDIDO
+       =====================================================================
+
+       @if (estadoPedido() !== 'seleccionando'):
+       Este bloque se muestra cuando el pedido esta en cualquier estado
+       que NO sea 'seleccionando'. Es decir, se muestra cuando estamos en:
+       - 'preparando': El pedido se esta cocinando
+       - 'en-camino': El repartidor esta en camino
+       - 'entregado': El pedido fue entregado
+
+       COMO FUNCIONA:
+       1. estadoPedido() invoca el signal y obtiene el valor actual (ej: 'preparando')
+       2. !== 'seleccionando' compara ese string con el literal 'seleccionando'
+       3. Si son DIFERENTES (true), Angular renderiza todo el contenido interno
+       4. Si son IGUALES (false), Angular NO renderiza nada de este bloque
+
+       NOTA: Usamos !== (desigualdad estricta) que compara valor Y tipo.
+       ===================================================================== -->
+  @if (estadoPedido() !== 'seleccionando') {
+    <div class="estado-pedido">
+
+      <!-- ================================================================
+           ICONO Y TEXTO DEL ESTADO ACTUAL
+           ================================================================
+
+           estadoActual().icono y estadoActual().texto:
+
+           estadoActual es un COMPUTED SIGNAL que retorna un objeto con
+           propiedades texto, icono y color. Para acceder a una propiedad:
+
+           1. estadoActual() - Invocamos el computed (nos da el objeto)
+           2. .icono - Accedemos a la propiedad 'icono' del objeto
+
+           Ejemplo de valores segun el estado:
+           - 'preparando' retorna texto: 'Preparando tu pedido', icono: chef, color: '#ff9800'
+           - 'en-camino'  retorna texto: 'En camino', icono: moto, color: '#2196F3'
+           - 'entregado'  retorna texto: 'Entregado!', icono: check, color: '#4CAF50'
+
+           El computed se recalcula AUTOMATICAMENTE cuando estadoPedido() cambia,
+           asi que el icono y texto se actualizan solos en la vista.
+           ================================================================ -->
+      <div class="estado-icono">{{ estadoActual().icono }}</div>
+      <h2>{{ estadoActual().texto }}</h2>
+
+      <!-- ================================================================
+           BARRA DE PROGRESO
+           ================================================================
+
+           [style.width.%]="progreso()":
+           PROPERTY BINDING con sufijo de unidad.
+
+           Angular tiene una sintaxis especial para propiedades CSS con unidades:
+           [style.PROPIEDAD.UNIDAD]="expresion"
+
+           Desglose:
+           - [style.width.%] = Establecer la propiedad CSS 'width' con unidad '%'
+           - "progreso()" = El valor del signal progreso (ej: 45)
+           - Resultado CSS: style="width: 45%"
+
+           Otras unidades posibles: .px, .em, .rem, .vh, .vw, etc.
+           Ejemplo: [style.font-size.px]="tamanio()" genera style="font-size: 16px"
+
+           [style.background-color]="estadoActual().color":
+           Property binding SIN sufijo de unidad (porque los colores no tienen unidad).
+           El computed retorna el color como string (ej: '#ff9800') y Angular
+           lo aplica directamente como style="background-color: #ff9800".
+
+           JUNTOS crean una barra de progreso animada que:
+           - Crece en ancho de 0% a 100%
+           - Cambia de color naranja a azul a verde segun la fase
+           ================================================================ -->
+      <div class="progreso-container">
+        <div
+          class="progreso-barra"
+          [style.width.%]="progreso()"
+          [style.background-color]="estadoActual().color">
+        </div>
+      </div>
+
+      <!-- ================================================================
+           INFORMACION DE PROGRESO (porcentaje y tiempo)
+           ================================================================ -->
+      <div class="progreso-info">
+        <!-- =============================================================
+             progreso().toFixed(0):
+             LLAMANDO METODOS JAVASCRIPT EN INTERPOLACION.
+
+             progreso() retorna un number (ej: 45.6789).
+             .toFixed(0) es un metodo nativo de JavaScript de los numeros
+             que redondea a N decimales y retorna un STRING.
+
+             Flujo: progreso() retorna 45.6789, luego .toFixed(0) retorna "46"
+
+             Podemos llamar CUALQUIER metodo JavaScript dentro de la interpolacion
+             sobre el valor retornado por un signal, siempre que el metodo
+             exista en ese tipo (toFixed existe en number).
+
+             NOTA: toFixed(0) retorna string, no number. Pero en interpolacion
+             Angular convierte todo a string de todas formas.
+             ============================================================= -->
+        <span>{{ progreso().toFixed(0) }}% completado</span>
+
+        <!-- =============================================================
+             @if ANIDADO con signal numerico:
+             @if (tiempoRestante() > 0)
+
+             Este @if solo muestra los segundos restantes MIENTRAS haya
+             tiempo restante. Cuando llega a 0 (pedido entregado), este
+             texto desaparece.
+
+             tiempoRestante() retorna un number, y > 0 lo compara
+             numericamente. El resultado es un boolean (true/false).
+             ============================================================= -->
+        @if (tiempoRestante() > 0) {
+          <span>{{ tiempoRestante() }}s restantes</span>
+        }
+      </div>
+
+      <!-- ================================================================
+           INDICADORES VISUALES DE ESTADOS (stepper/wizard)
+           ================================================================
+
+           Estos tres items con lineas entre ellos forman un "stepper" visual
+           que muestra el progreso del pedido en 3 pasos:
+           [Preparando] --- [En camino] --- [Entregado]
+
+           Cada item y linea usa [class.activo] para resaltarse cuando
+           su condicion se cumple.
+           ================================================================ -->
+      <div class="estados-visuales">
+
+        <!-- =============================================================
+             [class.activo]="estadoPedido() === 'preparando'":
+             CLASS BINDING CONDICIONAL con comparacion de signal.
+
+             [class.NOMBRE_CLASE]="expresion_booleana"
+
+             Si la expresion es TRUE, Angular AGREGA la clase 'activo' al elemento.
+             Si la expresion es FALSE, Angular REMUEVE la clase 'activo'.
+
+             Aqui comparamos el VALOR del signal estadoPedido() con el
+             string literal 'preparando'. Cuando el pedido esta en fase
+             de preparacion, este item se resalta visualmente.
+
+             NOTA: === es comparacion estricta (valor Y tipo).
+             Siempre usar === en lugar de == para evitar coerciones inesperadas.
+             ============================================================= -->
+        <div class="estado-item" [class.activo]="estadoPedido() === 'preparando'">
+          <div class="estado-circulo">👨‍🍳</div>
+          <span>Preparando</span>
+        </div>
+
+        <!-- =============================================================
+             [class.activo]="progreso() > 60":
+             CLASS BINDING con EXPRESION COMPUTADA (no un computed signal,
+             sino una expresion evaluada directamente en el template).
+
+             progreso() retorna un number (ej: 75).
+             > 60 lo compara con 60.
+             Resultado: true si el progreso es mayor al 60%.
+
+             Esta linea se "activa" (resalta) cuando pasamos de la fase
+             de preparacion a la fase de envio (porque 60% es el punto
+             de transicion entre ambas fases).
+             ============================================================= -->
+        <div class="estado-linea" [class.activo]="progreso() > 60"></div>
+
+        <!-- El item "En camino" se activa cuando estadoPedido es 'en-camino' -->
+        <div class="estado-item" [class.activo]="estadoPedido() === 'en-camino'">
+          <div class="estado-circulo">🏍️</div>
+          <span>En camino</span>
+        </div>
+
+        <!-- =============================================================
+             [class.activo]="progreso() === 100":
+             La segunda linea se activa SOLO cuando el progreso llega
+             exactamente a 100%. Esto conecta visualmente "En camino"
+             con "Entregado".
+
+             NOTA: Usamos === 100 (igualdad exacta) porque queremos que
+             se active SOLO al completarse, no antes.
+             ============================================================= -->
+        <div class="estado-linea" [class.activo]="progreso() === 100"></div>
+
+        <!-- El item "Entregado" se activa cuando estadoPedido es 'entregado' -->
+        <div class="estado-item" [class.activo]="estadoPedido() === 'entregado'">
+          <div class="estado-circulo">✅</div>
+          <span>Entregado</span>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           DETALLE DEL PLATO ORDENADO
+           ================================================================
+
+           @if (platoSeleccionado()):
+           @if ANIDADO con SIGNAL NULLABLE.
+
+           platoSeleccionado() puede ser Plato o null.
+           En JavaScript/TypeScript, null es FALSY (se evalua como false en
+           un contexto booleano). Cualquier objeto Plato es TRUTHY (true).
+
+           Entonces:
+           - Si es null (no hay plato) es false, NO se renderiza
+           - Si es un Plato (hay plato) es true, SI se renderiza
+
+           IMPORTANCIA: Este @if actua como TYPE GUARD (guardia de tipo).
+           Dentro de este bloque, SABEMOS que platoSeleccionado() no es null.
+           Por eso podemos usar el operador ! con seguridad.
+           ================================================================ -->
+      @if (platoSeleccionado()) {
+        <div class="pedido-detalle">
+
+          <!-- =============================================================
+               NON-NULL ASSERTION OPERATOR (!) EN EL TEMPLATE:
+               platoSeleccionado()!.imagen, !.nombre, !.descripcion, !.precio
+
+               El operador ! (non-null assertion) le dice a TypeScript:
+               "GARANTIZO que este valor NO es null ni undefined".
+
+               POR QUE ES NECESARIO:
+               platoSeleccionado() tiene tipo Plato o null.
+               TypeScript no sabe que estamos dentro de un @if que ya verifico
+               que no es null.
+               Sin el !, TypeScript diria: "Object is possibly null"
+               y no te dejaria acceder a .imagen, .nombre, etc.
+
+               platoSeleccionado()!.imagen se lee como:
+               1. platoSeleccionado() obtiene el valor (Plato o null)
+               2. El ! dice "confio que NO es null" (ahora TypeScript lo trata como Plato)
+               3. .imagen accede a la propiedad imagen del Plato
+
+               ADVERTENCIA: Si usas ! cuando el valor SI es null, obtendras
+               un error en tiempo de ejecucion (TypeError: Cannot read property of null).
+               Por eso SIEMPRE debe estar dentro de un @if que verifique primero.
+
+               DIFERENCIA CON ? (optional chaining):
+               - platoSeleccionado()?.imagen retorna undefined si es null (SEGURO)
+               - platoSeleccionado()!.imagen ASUME que no es null (PELIGROSO si no verificas)
+               ============================================================= -->
+          <span class="pedido-imagen">{{ platoSeleccionado()!.imagen }}</span>
+          <div class="pedido-info">
+            <h3>{{ platoSeleccionado()!.nombre }}</h3>
+            <p>{{ platoSeleccionado()!.descripcion }}</p>
+            <span class="pedido-precio">${{ platoSeleccionado()!.precio }}</span>
+          </div>
+        </div>
+      }
+
+      <!-- ================================================================
+           BOTONES DE ACCION (Nuevo Pedido / Cancelar)
+           ================================================================
+
+           @if/@else CONDICIONAL:
+           @if (estadoPedido() === 'entregado') muestra un bloque, @else muestra otro.
+
+           Esta es la sintaxis de control flow de Angular 17+.
+           Funciona como un if/else clasico de programacion:
+           - Si el pedido fue entregado: Mostrar boton "Hacer Nuevo Pedido"
+           - Si NO fue entregado (esta preparando o en camino): Mostrar boton "Cancelar"
+
+           NOTA: Solo puede haber UN @else por cada @if.
+           La sintaxis @else NO recibe condicion, es el caso "para todo lo demas".
+           Si necesitas multiples condiciones, puedes anidar @if/@else.
+           ================================================================ -->
+      <div class="acciones-pedido">
+        @if (estadoPedido() === 'entregado') {
+          <button class="btn-accion btn-nuevo" (click)="hacerNuevoPedido()">
+            Hacer Nuevo Pedido
+          </button>
+        } @else {
+          <button class="btn-accion btn-cancelar" (click)="cancelarPedido()">
+            Cancelar Pedido
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- =====================================================================
+       BLOQUE 2: VISTA DEL MENU DE SELECCION
+       =====================================================================
+
+       @if (estadoPedido() === 'seleccionando'):
+       Este SEGUNDO bloque @if a nivel superior es MUTUAMENTE EXCLUYENTE
+       con el primer bloque. Cuando uno se muestra, el otro se oculta:
+
+       - estadoPedido() === 'seleccionando' muestra el MENU (este bloque)
+       - estadoPedido() !== 'seleccionando' muestra el SEGUIMIENTO (bloque anterior)
+
+       NOTA PEDAGOGICA: Podriamos haber usado @if/@else para estos dos bloques
+       principales, pero al usar dos @if separados, el codigo es mas legible
+       y cada bloque es independiente. Ambas aproximaciones son validas.
+       ===================================================================== -->
+  @if (estadoPedido() === 'seleccionando') {
+    <div class="menu-container">
+      <h2>Nuestro Menu</h2>
+
+      <!-- ================================================================
+           INDICADOR DE PLATO SELECCIONADO
+           ================================================================
+
+           @if (platoSeleccionado()):
+           Muestra un mensaje informativo SOLO si hay un plato seleccionado.
+           Dentro usamos ! para acceder a .nombre porque el @if ya verifico
+           que no es null.
+           ================================================================ -->
+      @if (platoSeleccionado()) {
+        <div class="plato-seleccionado-info">
+          <p>Has seleccionado: <strong>{{ platoSeleccionado()!.nombre }}</strong></p>
+        </div>
+      }
+
+      <!-- ================================================================
+           GRILLA DE PLATOS
+           ================================================================ -->
+      <div class="platos-grid">
+
+        <!-- =============================================================
+             @for CON TRACK - Iteracion sobre array de signal:
+             @for (plato of platos(); track plato.id)
+
+             Desglose:
+             1. platos() invoca el signal para obtener el array de Plato[]
+             2. @for (plato of ...) itera sobre cada elemento del array
+             3. track plato.id le dice a Angular COMO IDENTIFICAR cada elemento
+
+             TRACK es OBLIGATORIO en Angular 17+ (a diferencia del antiguo *ngFor
+             donde trackBy era opcional). Angular usa el valor de track para:
+             - Saber cual DOM corresponde a cual dato
+             - Reutilizar elementos existentes en lugar de recrearlos
+             - Optimizar el rendimiento cuando la lista cambia
+
+             Usamos plato.id porque cada plato tiene un identificador unico.
+             Si usaramos track $index, Angular se confundiria al reordenar.
+             ============================================================= -->
+        @for (plato of platos(); track plato.id) {
+          <!-- ==========================================================
+               OPTIONAL CHAINING (?) EN COMPARACION:
+               [class.seleccionado]="platoSeleccionado()?.id === plato.id"
+
+               OPERADOR ? (optional chaining / encadenamiento opcional):
+               platoSeleccionado()?.id se lee como:
+               "Si platoSeleccionado() NO es null, accede a .id;
+                Si ES null, retorna undefined (sin error)"
+
+               Flujo cuando HAY un plato seleccionado:
+               platoSeleccionado() retorna el objeto plato
+               ?.id retorna el id (ej: 2)
+               === plato.id compara 2 === 2 y da true, clase 'seleccionado' se aplica
+
+               Flujo cuando NO hay plato seleccionado:
+               platoSeleccionado() retorna null
+               ?.id retorna undefined (gracias al ?, NO lanza error)
+               === plato.id compara undefined === 2 y da false, clase NO se aplica
+
+               COMPARACION ? vs !:
+               - ? (optional chaining): DEFENSIVO - maneja null graciosamente
+                 platoSeleccionado()?.id retorna undefined si es null (NO error)
+
+               - ! (non-null assertion): ASERTIVO - ignora la posibilidad de null
+                 platoSeleccionado()!.id lanza ERROR si es null (TypeError)
+
+               REGLA PRACTICA:
+               - Usa ? cuando NO tienes certeza de que el valor no es null
+               - Usa ! cuando ESTAS SEGURO (dentro de un @if que ya verifico)
+               - Preferir ? es mas seguro. Solo usar ! cuando ? no es suficiente
+                 (ej: pasando el valor a algo que no acepta undefined)
+               ========================================================== -->
+          <div
+            class="plato-card"
+            [class.seleccionado]="platoSeleccionado()?.id === plato.id"
+            (click)="seleccionarPlato(plato)">
+            <div class="plato-imagen">{{ plato.imagen }}</div>
+            <div class="plato-info">
+              <h3>{{ plato.nombre }}</h3>
+              <p>{{ plato.descripcion }}</p>
+              <div class="plato-footer">
+                <span class="plato-precio">${{ plato.precio }}</span>
+                <!-- El ~ indica "aproximadamente" - es solo texto decorativo -->
+                <span class="plato-tiempo">~{{ plato.tiempoPreparacion }}s</span>
+              </div>
+            </div>
+
+            <!-- ==========================================================
+                 @if ANIDADO DENTRO DE @for:
+                 Muestra una marca de verificacion (check) SOLO en el plato
+                 que esta seleccionado actualmente.
+
+                 Usamos la misma comparacion con optional chaining (?):
+                 platoSeleccionado()?.id === plato.id
+
+                 Esto se evalua para CADA plato del @for, pero solo sera
+                 true para el plato cuyo id coincida con el seleccionado.
+                 ========================================================== -->
+            @if (platoSeleccionado()?.id === plato.id) {
+              <div class="check-seleccionado">✓</div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- ================================================================
+           BOTON DE ORDENAR
+           ================================================================ -->
+      <div class="boton-ordenar-container">
+        <!-- =============================================================
+             [disabled]="!puedeOrdenar()":
+             PROPERTY BINDING con COMPUTED SIGNAL NEGADO.
+
+             puedeOrdenar es un computed que retorna true/false.
+             El ! lo niega: si puedeOrdenar() es true, !puedeOrdenar() es false.
+
+             [disabled] es un atributo HTML estandar:
+             - disabled="true" hace el boton deshabilitado (gris, no clickeable)
+             - disabled="false" hace el boton habilitado (activo, clickeable)
+
+             Entonces:
+             - No hay plato seleccionado: puedeOrdenar()=false, !false=true, DESHABILITADO
+             - Si hay plato seleccionado: puedeOrdenar()=true, !true=false, HABILITADO
+             ============================================================= -->
+        <button
+          class="btn-ordenar"
+          [disabled]="!puedeOrdenar()"
+          (click)="realizarPedido()">
+
+          <!-- =============================================================
+               @if/@else DENTRO DE UN BOTON:
+               Cambia el TEXTO del boton segun si hay plato seleccionado o no.
+
+               Si puedeOrdenar() es true (hay plato):
+               - Muestra "Realizar Pedido ($XX.XX)"
+               - Usa platoSeleccionado()!.precio con ! porque puedeOrdenar()
+                 es true significa que platoSeleccionado() no es null.
+
+               Si puedeOrdenar() es false (no hay plato):
+               - Muestra "Selecciona un plato primero" como texto guia
+
+               NOTA: El @if/@else puede ir DENTRO de cualquier elemento HTML,
+               incluyendo botones. Cambia el CONTENIDO del boton, no el boton mismo.
+               ============================================================= -->
+          @if (puedeOrdenar()) {
+            Realizar Pedido (${{ platoSeleccionado()!.precio }})
+          } @else {
+            Selecciona un plato primero
+          }
+        </button>
+      </div>
+    </div>
+  }
+</div>

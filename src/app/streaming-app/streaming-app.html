@@ -1,0 +1,254 @@
+<!--
+  ============================================================================
+  TEMPLATE: Streaming App (MyFlix)
+  ============================================================================
+  Este template demuestra los siguientes conceptos de Angular 21:
+
+  1. INTERPOLACION {{ }}: Muestra el valor de un signal o expresion en el HTML.
+     Ejemplo: {{ totalFavoritas() }} -> llama al signal y muestra su valor.
+
+  2. EVENT BINDING (click) y (mouseenter):
+     - (click)="metodo()" -> Ejecuta un metodo cuando el usuario hace clic.
+     - (mouseenter)="metodo()" -> Ejecuta un metodo cuando el mouse ENTRA
+       al elemento (hover). Util para previsualizaciones tipo Netflix.
+
+  3. CLASS BINDING [class.nombre]:
+     - [class.activo]="condicion" -> Agrega la clase CSS 'activo' solo si
+       la condicion es true. Equivale a ngClass pero mas directo.
+     - [class.es-favorita]="condicion" -> Igual, agrega 'es-favorita' condicionalmente.
+
+  4. OPERADOR DE ASERCION NO-NULL (!):
+     - peliculaSeleccionada()!.titulo -> El ! le dice a TypeScript:
+       "Yo se que este valor NO es null en este punto del codigo."
+       Lo usamos dentro de un @if que ya verifico que no es null,
+       pero TypeScript no puede inferir eso automaticamente.
+
+  5. @for CON track:
+     - @for (item of lista(); track item.id) -> El bloque @for itera
+       sobre un array. 'track' es OBLIGATORIO y le dice a Angular
+       COMO identificar cada elemento de forma unica.
+     - track es importante para RENDIMIENTO: cuando el array cambia,
+       Angular usa el track para saber cuales elementos ya existian
+       y cuales son nuevos, evitando re-renderizar todo el DOM.
+
+  6. @if ANIDADOS:
+     - Podemos tener @if dentro de @if o dentro de @for.
+     - Cada @if evalua su condicion independientemente.
+
+  7. EXPRESIONES TERNARIAS EN TEMPLATES:
+     - {{ condicion ? 'valor si true' : 'valor si false' }}
+     - Ejemplo: {{ pelicula.esFavorita ? 'Quitar' : 'Agregar' }}
+     - Permite mostrar texto diferente segun una condicion, todo en una linea.
+  ============================================================================
+-->
+
+<div class="streaming-container">
+  <header class="streaming-header">
+    <h1>MyFlix Streaming</h1>
+
+    <!-- INTERPOLACION: totalFavoritas() es un computed signal.
+         Al llamarlo con () obtenemos su valor actual.
+         Angular actualizara este texto automaticamente cuando cambie. -->
+    <div class="favoritas-badge">
+      {{ totalFavoritas() }} favoritas
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       SECCION: Filtros de categoria
+       ======================================================================
+       @for itera sobre categorias(), que es un computed signal que retorna
+       un array de strings unicos: ['Todas', 'Ciencia Ficcion', 'Accion', 'Drama']
+
+       track categoria: Como los valores son strings simples (no objetos),
+       usamos el valor mismo como identificador unico. Si fueran objetos,
+       usariamos track item.id como en el grid de peliculas mas abajo.
+       ====================================================================== -->
+  <div class="filtros">
+    @for (categoria of categorias(); track categoria) {
+      <!-- [class.activo]="categoriaFiltro() === categoria"
+           EXPLICACION: Esto es un CLASS BINDING condicional.
+           - Si el filtro actual (categoriaFiltro()) coincide con ESTA categoria,
+             Angular agrega la clase CSS 'activo' al boton.
+           - Si no coincide, Angular REMUEVE la clase 'activo'.
+           - Esto permite resaltar visualmente el boton del filtro seleccionado.
+           - Es equivalente a escribir: [ngClass]="{'activo': categoriaFiltro() === categoria}"
+             pero la sintaxis [class.nombre] es mas directa y preferida en Angular moderno. -->
+      <button
+        class="btn-filtro"
+        [class.activo]="categoriaFiltro() === categoria"
+        (click)="filtrarPorCategoria(categoria)">
+        {{ categoria }}
+      </button>
+    }
+  </div>
+
+  <!-- ======================================================================
+       SECCION: Grid de peliculas
+       ======================================================================
+       @for itera sobre peliculasFiltradas(), un computed que retorna
+       solo las peliculas que coinciden con el filtro de categoria activo.
+
+       track pelicula.id: Usamos el ID unico de cada pelicula.
+       IMPORTANTE SOBRE TRACK Y RENDIMIENTO:
+       - Sin track, Angular destruiria y re-crearia TODOS los elementos del DOM
+         cada vez que el array cambie (incluso si solo cambio un elemento).
+       - Con track pelicula.id, Angular compara los IDs y solo actualiza
+         los elementos que realmente cambiaron.
+       - Ejemplo: si marcamos una pelicula como favorita, solo ESA tarjeta
+         se actualiza, las demas se mantienen intactas en el DOM.
+       ====================================================================== -->
+  <div class="peliculas-grid">
+    @for (pelicula of peliculasFiltradas(); track pelicula.id) {
+      <!-- (mouseenter)="verDetalles(pelicula)"
+           EXPLICACION: (mouseenter) es un EVENT BINDING para el evento DOM 'mouseenter'.
+           Se dispara cuando el cursor del mouse ENTRA en el area del elemento.
+           A diferencia de (mouseover), (mouseenter) NO se propaga a los hijos (no hace bubble).
+
+           Esto crea el efecto de "preview al pasar el mouse" tipo Netflix:
+           al pasar por encima de una tarjeta, el panel de detalles se muestra
+           con la informacion de esa pelicula. -->
+      <div class="pelicula-card" (mouseenter)="verDetalles(pelicula)">
+        <div class="pelicula-poster">
+          <span class="emoji-poster">{{ pelicula.imagen }}</span>
+        </div>
+        <div class="pelicula-info">
+          <h3>{{ pelicula.titulo }}</h3>
+          <div class="pelicula-meta">
+            <!-- Nota: La clase CSS dice "ano" pero la propiedad del objeto es "anio".
+                 Recordar que la propiedad se llama "anio" (sin enie) porque el lexer
+                 de templates de Angular no soporta caracteres especiales como la enie
+                 en expresiones de interpolacion {{ }}. -->
+            <span class="año">{{ pelicula.anio }}</span>
+            <span class="calificacion">{{ pelicula.calificacion }}</span>
+          </div>
+        </div>
+
+        <!-- [class.es-favorita]="pelicula.esFavorita"
+             EXPLICACION: Agrega la clase CSS 'es-favorita' al boton
+             cuando la pelicula esta marcada como favorita (esFavorita === true).
+             Esto permite aplicar estilos diferentes (ej: color rojo) al corazon
+             cuando la pelicula es favorita.
+
+             EXPRESION TERNARIA EN TEMPLATE:
+             {{ pelicula.esFavorita ? 'corazon rojo' : 'corazon blanco' }}
+             Si esFavorita es true, muestra el corazon rojo. Si es false, muestra el blanco.
+             Las expresiones ternarias son muy utiles para alternar entre dos valores
+             sin necesidad de un @if/@else completo. -->
+        <button
+          class="btn-favorito"
+          [class.es-favorita]="pelicula.esFavorita"
+          (click)="toggleFavorita(pelicula)">
+          {{ pelicula.esFavorita ? '❤️' : '🤍' }}
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- ======================================================================
+       SECCION: Panel de preview (detalles de pelicula)
+       ======================================================================
+       @if (peliculaSeleccionada())
+       EXPLICACION: Este @if verifica si hay una pelicula seleccionada.
+       - peliculaSeleccionada() retorna Pelicula | null
+       - Si es null -> la condicion es falsy -> el bloque NO se renderiza
+       - Si tiene una pelicula -> la condicion es truthy -> el bloque SI se renderiza
+
+       OPERADOR DE ASERCION NO-NULL (!):
+       Dentro de este @if, sabemos que peliculaSeleccionada() NO es null
+       (porque el @if ya lo verifico). Sin embargo, TypeScript no puede
+       inferir esto automaticamente, asi que usamos el operador !:
+         peliculaSeleccionada()!.titulo
+
+       El ! le dice a TypeScript: "Confia en mi, esto NO es null."
+       Sin el !, TypeScript daria error: "Object is possibly null."
+
+       CUIDADO: Usar ! de forma irresponsable puede causar errores en
+       tiempo de ejecucion. Solo usarlo cuando estemos SEGUROS de que
+       el valor no es null (como aqui, dentro del @if que lo verifica).
+       ====================================================================== -->
+  @if (peliculaSeleccionada()) {
+    <div class="preview-panel">
+      <!-- (click)="cerrarDetalles()" -> Asigna null al signal peliculaSeleccionada,
+           lo que hace que el @if de arriba se evalúe como false y este panel desaparezca. -->
+      <button class="btn-cerrar" (click)="cerrarDetalles()">X</button>
+      <div class="preview-contenido">
+        <!-- peliculaSeleccionada()!.imagen
+             Cada vez que necesitamos acceder a una propiedad de peliculaSeleccionada,
+             debemos llamar al signal con () y luego usar ! para la asercion no-null.
+             Esto puede parecer verboso, pero es el precio de la seguridad de tipos. -->
+        <span class="preview-poster">{{ peliculaSeleccionada()!.imagen }}</span>
+        <div class="preview-info">
+          <h2>{{ peliculaSeleccionada()!.titulo }}</h2>
+          <!-- Aqui combinamos multiples interpolaciones en una sola linea,
+               separadas por texto estatico " - ". Angular evalua cada {{ }} independientemente. -->
+          <p class="preview-año">{{ peliculaSeleccionada()!.anio }} - {{ peliculaSeleccionada()!.categoria }}</p>
+          <div class="preview-calificacion">
+            <!-- Podemos combinar interpolacion con texto estatico.
+                 Aqui el "/10" es texto fijo que aparece despues del valor numerico. -->
+            {{ peliculaSeleccionada()!.calificacion }}/10
+          </div>
+          <p class="preview-sinopsis">{{ peliculaSeleccionada()!.sinopsis }}</p>
+          <div class="preview-acciones">
+            <!-- (click)="reproducir(peliculaSeleccionada()!)"
+                 Pasamos el objeto pelicula completo como argumento al metodo.
+                 Nota que peliculaSeleccionada()! se usa tanto para leer propiedades
+                 como para pasar el objeto completo a un metodo. -->
+            <button class="btn-reproducir" (click)="reproducir(peliculaSeleccionada()!)">
+              Reproducir
+            </button>
+
+            <!-- COMBINACION DE CONCEPTOS:
+                 1. [class.es-favorita] -> Class binding condicional
+                 2. (click)="toggleFavorita(...)" -> Event binding con el objeto completo
+                 3. {{ ... ? '...' : '...' }} -> Expresion ternaria en interpolacion
+                 Todo junto permite un boton que:
+                 - Cambia su estilo segun si es favorita (class binding)
+                 - Alterna el estado al hacer clic (event binding)
+                 - Muestra texto diferente segun el estado (ternario) -->
+            <button
+              class="btn-favorito-grande"
+              [class.es-favorita]="peliculaSeleccionada()!.esFavorita"
+              (click)="toggleFavorita(peliculaSeleccionada()!)">
+              {{ peliculaSeleccionada()!.esFavorita ? 'Quitar de Favoritos' : 'Agregar a Favoritos' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ======================================================================
+       SECCION: Lista de favoritas
+       ======================================================================
+       @if ANIDADO / CONDICIONAL ADICIONAL:
+       Este es un segundo @if independiente del anterior. Ambos se evaluan
+       por separado. Este verifica si hay al menos una pelicula favorita.
+
+       totalFavoritas() > 0: Solo muestra esta seccion si hay favoritas.
+       Esto evita mostrar un titulo "Mis Favoritas" con una lista vacia.
+
+       @for DENTRO DE @if (bloques anidados):
+       Dentro del @if tenemos otro @for que itera sobre favoritas().
+       Los bloques de control de flujo de Angular (@if, @for, @switch)
+       se pueden anidar libremente sin ninguna limitacion.
+       ====================================================================== -->
+  @if (totalFavoritas() > 0) {
+    <div class="seccion-favoritas">
+      <h2>Mis Favoritas</h2>
+      <div class="favoritas-lista">
+        <!-- Este @for itera sobre favoritas(), un computed que filtra
+             solo las peliculas con esFavorita === true.
+             Reutilizamos track pelicula.id como identificador unico.
+             (click)="verDetalles(pelicula)" permite hacer clic en una favorita
+             para ver sus detalles en el panel de preview. -->
+        @for (pelicula of favoritas(); track pelicula.id) {
+          <div class="favorita-item" (click)="verDetalles(pelicula)">
+            <span class="favorita-emoji">{{ pelicula.imagen }}</span>
+            <span class="favorita-titulo">{{ pelicula.titulo }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

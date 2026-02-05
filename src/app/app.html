@@ -1,0 +1,43 @@
+<!--
+  TEMPLATE DEL COMPONENTE RAIZ
+  ============================
+
+  ESTRUCTURA:
+  1. <nav> - Barra de navegacion fija en la parte superior
+  2. <main> con <router-outlet> - Area donde Angular carga cada ejercicio
+
+  DIRECTIVAS DE ROUTING:
+
+  routerLink="/trading"
+    - Navega a la ruta /trading sin recargar la pagina
+    - Angular solo cambia el contenido dentro de <router-outlet>
+
+  routerLinkActive="active"
+    - Agrega automaticamente la clase CSS "active" al link
+      cuando la URL actual coincide con el routerLink
+    - Esto permite resaltar visualmente el ejercicio activo
+
+  <router-outlet />
+    - Marcador de posicion donde Angular renderiza el componente
+      correspondiente a la ruta actual
+    - Si la URL es /trading, aqui aparece TradingSimulator
+    - Si la URL es /streaming, aqui aparece StreamingApp
+    - Es el corazon de la navegacion SPA (Single Page Application)
+-->
+
+<nav class="main-nav">
+  <div class="nav-brand">Angular 21 Ejercicios</div>
+  <div class="nav-links">
+    <a routerLink="/trading" routerLinkActive="active">Trading</a>
+    <a routerLink="/streaming" routerLinkActive="active">Streaming</a>
+    <a routerLink="/password" routerLinkActive="active">Password</a>
+    <a routerLink="/agente" routerLinkActive="active">Agente Secreto</a>
+    <a routerLink="/rpg" routerLinkActive="active">RPG</a>
+    <a routerLink="/delivery" routerLinkActive="active">Delivery</a>
+  </div>
+</nav>
+
+<main>
+  <!-- Aqui Angular inyecta dinamicamente el componente de la ruta activa -->
+  <router-outlet />
+</main>

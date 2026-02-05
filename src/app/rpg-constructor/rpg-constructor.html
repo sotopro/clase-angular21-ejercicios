@@ -1,0 +1,399 @@
+<!--
+  =============================================================================
+  EJERCICIO 5: CONSTRUCTOR DE PERSONAJES RPG - TEMPLATE HTML
+  =============================================================================
+
+  CONCEPTOS DE TEMPLATE USADOS EN ESTE ARCHIVO:
+
+  1. MULTIPLES CLASS BINDINGS en el mismo elemento:
+     [class.completo]="expresion" y [class.critico]="expresion"
+     - Cada binding agrega/quita una clase CSS independientemente.
+     - Se pueden combinar tantos como se necesiten en un solo elemento.
+
+  2. [style.width.%] - Style binding con unidad CSS:
+     - Angular permite agregar la unidad directamente en el nombre del binding.
+     - [style.width.%]="50" es equivalente a style="width: 50%"
+     - Tambien funciona con .px, .em, .rem, .vh, .vw, etc.
+
+  3. INTERPOLACION {{ }} con signals y computed:
+     - {{ puntosDisponibles() }} -> Lee el computed llamandolo como funcion.
+     - {{ PUNTOS_TOTALES }} -> Lee la propiedad readonly (NO es signal, no lleva ()).
+
+  4. @if - Bloque condicional (nueva sintaxis Angular 17+):
+     - Reemplaza a *ngIf. Mas legible y no requiere importar directivas.
+     - El contenido solo existe en el DOM cuando la condicion es true.
+
+  5. @for - Bloque de iteracion (nueva sintaxis Angular 17+):
+     - Reemplaza a *ngFor. Requiere 'track' obligatorio.
+     - 'track atributo.nombre' le dice a Angular como identificar cada elemento
+       para optimizar las actualizaciones del DOM.
+
+  6. (click) - Event binding:
+     - Llama a metodos del componente cuando el usuario hace click.
+     - Puede pasar argumentos: (click)="aplicarBuild('guerrero')"
+     - Puede pasar la variable del loop: (click)="disminuirAtributo(atributo)"
+
+  7. [disabled] - Property binding:
+     - Deshabilita botones basandose en una expresion booleana.
+     - [disabled]="!puedeSubir(atributo)" -> deshabilita si NO puede subir.
+     - El metodo se RE-EVALUA cada vez que Angular detecta cambios.
+
+  8. [style.background-color] - Style binding con propiedad CSS:
+     - Permite establecer propiedades CSS individuales dinamicamente.
+     - [style.background-color]="atributo.color" -> aplica el color del objeto.
+  =============================================================================
+-->
+
+<!-- Contenedor principal del componente -->
+<div class="rpg-container">
+
+  <!-- =====================================================================
+       SECCION: HEADER
+       =====================================================================
+       Seccion estatica con el titulo y subtitulo del constructor.
+       No usa ningun binding de Angular, es HTML puro.
+  -->
+  <header class="rpg-header">
+    <h1>Constructor de Personajes RPG</h1>
+    <p>Distribuye sabiamente tus puntos de atributo</p>
+  </header>
+
+  <!-- =====================================================================
+       SECCION: PANEL DE PUNTOS
+       =====================================================================
+       Muestra los puntos disponibles, la barra de progreso y alertas.
+
+       MULTIPLES CLASS BINDINGS EN EL MISMO ELEMENTO:
+       [class.completo]="estadoCompleto()"
+         - Agrega la clase CSS 'completo' cuando estadoCompleto() retorna true.
+         - estadoCompleto() es un computed signal que es true cuando puntosDisponibles === 0.
+         - Esto permite cambiar el estilo del panel (ej: borde verde) cuando se gastaron todos los puntos.
+
+       [class.critico]="puntosDisponibles() === 1"
+         - Agrega la clase CSS 'critico' cuando solo queda 1 punto.
+         - Aqui la expresion se evalua DIRECTAMENTE en el template (no es un computed).
+         - Esto permite resaltar visualmente que queda muy poco por distribuir.
+
+       PARA EL PROFESOR: Ambas clases son INDEPENDIENTES. Nunca estaran activas
+       al mismo tiempo porque si puntosDisponibles es 0, no puede ser 1.
+       Pero en otros casos SI podrian estar ambas activas simultaneamente.
+  -->
+  <div class="puntos-panel" [class.completo]="estadoCompleto()" [class.critico]="puntosDisponibles() === 1">
+
+    <div class="puntos-display">
+      <!-- INTERPOLACION CON COMPUTED SIGNAL:
+           {{ puntosDisponibles() }}
+           - puntosDisponibles es un computed signal definido en el .ts
+           - Debemos llamarlo con () para obtener su valor actual.
+           - Cada vez que un atributo cambia, puntosUsados se recalcula,
+             luego puntosDisponibles se recalcula, y Angular actualiza este texto.
+      -->
+      <span class="puntos-numero">{{ puntosDisponibles() }}</span>
+      <span class="puntos-label">Puntos Disponibles</span>
+    </div>
+
+    <!-- BARRA DE PROGRESO CON [style.width.%]:
+         [style.width.%]="(puntosUsados() / PUNTOS_TOTALES) * 100"
+
+         DESGLOSE DE LA EXPRESION:
+         - puntosUsados()  -> computed signal: suma de todos los valores (ej: 15)
+         - PUNTOS_TOTALES  -> propiedad readonly: 20 (NO es signal, no lleva ())
+         - La division da un decimal: 15/20 = 0.75
+         - Multiplicamos por 100 para obtener porcentaje: 0.75 * 100 = 75
+         - [style.width.%]="75" -> Angular aplica style="width: 75%"
+
+         PARA EL PROFESOR: Notar la diferencia:
+         - puntosUsados()   -> CON parentesis (es un computed signal)
+         - PUNTOS_TOTALES   -> SIN parentesis (es una propiedad readonly normal)
+         Esto es clave para que los alumnos entiendan cuando usar () y cuando no.
+    -->
+    <div class="puntos-barra-container">
+      <div class="puntos-barra" [style.width.%]="(puntosUsados() / PUNTOS_TOTALES) * 100"></div>
+    </div>
+
+    <!-- ACCESO A PROPIEDAD READONLY EN TEMPLATE:
+         {{ PUNTOS_TOTALES }}
+         - PUNTOS_TOTALES es una propiedad 'readonly' de la clase del componente.
+         - No es un signal, asi que NO lleva parentesis ().
+         - Angular puede acceder a cualquier propiedad publica del componente.
+         - Si fuera 'private' o 'protected', NO podriamos usarla en el template.
+    -->
+    <div class="puntos-info">
+      <span>{{ puntosUsados() }} / {{ PUNTOS_TOTALES }} usados</span>
+    </div>
+
+    <!-- @if - BLOQUE CONDICIONAL (nueva sintaxis Angular 17+):
+         @if (puntosDisponibles() === 0) { ... }
+
+         - Reemplaza al antiguo *ngIf="puntosDisponibles() === 0"
+         - Si la condicion es true, el contenido se INSERTA en el DOM.
+         - Si es false, el contenido se REMUEVE completamente del DOM.
+         - No es lo mismo que display:none. El elemento NO existe en el DOM.
+         - Cada vez que puntosDisponibles() cambia, Angular re-evalua la condicion.
+
+         PARA EL PROFESOR: Explicar la diferencia entre:
+         - @if: remueve/inserta el elemento del DOM (mas costoso pero ahorra memoria)
+         - [hidden]: oculta con CSS pero el elemento SIGUE en el DOM
+         - [class.invisible]: similar a [hidden], el elemento existe pero no se ve
+    -->
+    @if (puntosDisponibles() === 0) {
+      <div class="alerta-puntos">Todos los puntos asignados!</div>
+    }
+
+    <!-- Segundo @if independiente: Muestra alerta cuando queda exactamente 1 punto.
+         Ambos @if son MUTUAMENTE EXCLUYENTES: si puntosDisponibles es 0, no puede ser 1.
+         NOTA: Podriamos usar @if / @else if aqui, pero como son mutuamente excluyentes
+         de todas formas, dos @if separados funcionan igual y son mas claros para ensenar.
+    -->
+    @if (puntosDisponibles() === 1) {
+      <div class="alerta-puntos-bajo">Solo queda 1 punto</div>
+    }
+  </div>
+
+  <!-- =====================================================================
+       SECCION: BUILDS RAPIDOS
+       =====================================================================
+       Botones que aplican distribuciones predefinidas de puntos.
+
+       (click) CON ARGUMENTOS STRING LITERAL:
+       (click)="aplicarBuild('guerrero')"
+         - Llama al metodo aplicarBuild() pasando el string 'guerrero'.
+         - Los strings literales van entre comillas simples DENTRO de las dobles.
+         - El metodo en .ts recibe un parametro tipado: tipo: 'guerrero' | 'mago' | 'ladron'
+         - TypeScript valida en compilacion que solo se pasen esos 3 valores.
+
+       PARA EL PROFESOR: Comparar estas formas de pasar argumentos en (click):
+         - String literal: (click)="metodo('texto')"        -> pasa un string fijo
+         - Numero literal: (click)="metodo(42)"              -> pasa un numero fijo
+         - Variable:       (click)="metodo(variable)"        -> pasa el valor de una variable
+         - Variable loop:  (click)="metodo(item)"            -> pasa el objeto del @for
+  -->
+  <div class="builds-rapidos">
+    <h3>Builds Rapidos:</h3>
+    <div class="builds-botones">
+      <button class="btn-build" (click)="aplicarBuild('guerrero')">Guerrero</button>
+      <button class="btn-build" (click)="aplicarBuild('mago')">Mago</button>
+      <button class="btn-build" (click)="aplicarBuild('ladron')">Ladron</button>
+
+      <!-- Este boton llama a un metodo DIFERENTE (distribuirAleatoriamente).
+           No pasa argumentos porque el metodo no necesita parametros.
+      -->
+      <button class="btn-build aleatorio" (click)="distribuirAleatoriamente()">Aleatorio</button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       SECCION: LISTA DE ATRIBUTOS CON @for
+       =====================================================================
+       Itera sobre el array de atributos para generar una tarjeta por cada uno.
+
+       @for - BLOQUE DE ITERACION (nueva sintaxis Angular 17+):
+       @for (atributo of atributos(); track atributo.nombre) { ... }
+
+       DESGLOSE:
+       - 'atributo': Variable local que representa el elemento actual en cada iteracion.
+         Es un objeto de tipo Atributo con propiedades: nombre, valor, min, max, icono, etc.
+       - 'of atributos()': El array sobre el que iteramos.
+         IMPORTANTE: atributos es un SIGNAL, asi que debemos llamarlo con () para obtener el array.
+       - 'track atributo.nombre': OBLIGATORIO en @for. Le dice a Angular como identificar
+         cada elemento de forma unica para optimizar las actualizaciones del DOM.
+         Usamos 'nombre' porque es unico para cada atributo ('Fuerza', 'Magia', 'Agilidad').
+
+       PARA EL PROFESOR: Explicar por que 'track' es importante:
+       - Cuando el array cambia (ej: se actualiza un valor), Angular necesita saber
+         CUALES elementos cambiaron y cuales siguen igual.
+       - Si trackea por 'nombre' y solo cambio el 'valor' de Fuerza, Angular sabe que
+         Magia y Agilidad no cambiaron y NO recrea sus elementos DOM.
+       - Sin un buen track, Angular podria recrear TODO el DOM innecesariamente.
+  -->
+  <div class="atributos-container">
+    @for (atributo of atributos(); track atributo.nombre) {
+
+      <div class="atributo-card">
+
+        <!-- CONTENIDO DENTRO DEL @for: INTERPOLACION DE PROPIEDADES DEL OBJETO
+             Dentro del @for tenemos acceso a la variable 'atributo'.
+             Podemos interpolar cualquiera de sus propiedades:
+             - {{ atributo.icono }}       -> Muestra el emoji del atributo
+             - {{ atributo.nombre }}      -> Muestra 'Fuerza', 'Magia' o 'Agilidad'
+             - {{ atributo.descripcion }} -> Muestra el texto descriptivo
+             - {{ atributo.valor }}       -> Muestra el valor numerico actual
+
+             Cada iteracion del @for tiene su propia instancia de 'atributo',
+             asi que cada tarjeta muestra datos diferentes.
+        -->
+        <div class="atributo-header">
+          <span class="atributo-icono">{{ atributo.icono }}</span>
+          <div class="atributo-info">
+            <h3>{{ atributo.nombre }}</h3>
+            <p class="atributo-descripcion">{{ atributo.descripcion }}</p>
+          </div>
+        </div>
+
+        <div class="atributo-control">
+
+          <!-- BOTON DISMINUIR (-):
+               (click)="disminuirAtributo(atributo)"
+                 - Pasa la VARIABLE DEL LOOP como argumento al metodo.
+                 - 'atributo' es el objeto completo de la iteracion actual.
+                 - El metodo recibe este objeto y lo usa para encontrar cual
+                   atributo modificar en el array del signal.
+
+               [disabled]="!puedeBajar(atributo)"
+                 - Llama al metodo puedeBajar() pasando el atributo actual.
+                 - puedeBajar retorna true si valor > VALOR_MINIMO.
+                 - El ! (NOT) invierte el resultado: si NO puede bajar, disabled = true.
+                 - Cuando disabled es true, el boton se muestra gris y no responde a clicks.
+                 - Angular re-evalua esta expresion cada vez que detecta cambios.
+
+               PARA EL PROFESOR: Notar que [disabled] llama a un METODO, no a un computed.
+               Esto funciona pero tiene una consideracion de rendimiento:
+               - Los metodos se ejecutan en CADA ciclo de deteccion de cambios.
+               - Los computed solo se recalculan cuando sus dependencias cambian.
+               - Para este ejercicio simple no importa, pero en apps grandes
+                 seria mejor usar computed signals.
+          -->
+          <button class="btn-atributo btn-menos" (click)="disminuirAtributo(atributo)" [disabled]="!puedeBajar(atributo)">
+            −
+          </button>
+
+          <div class="atributo-valor">
+            <!-- Muestra el valor numerico del atributo actual -->
+            <span class="valor-numero">{{ atributo.valor }}</span>
+
+            <!-- BARRA DE PROGRESO INDIVIDUAL DENTRO DEL @for:
+                 [style.width.%]="(atributo.valor / VALOR_MAXIMO) * 100"
+                   - Usa la propiedad 'valor' del atributo actual del loop.
+                   - Divide por VALOR_MAXIMO (15) para obtener un porcentaje.
+                   - Ejemplo: valor=5, max=15 -> (5/15)*100 = 33.3%
+
+                 [style.background-color]="atributo.color"
+                   - Aplica el color definido en el objeto atributo.
+                   - Fuerza: '#ff4444' (rojo), Magia: '#4444ff' (azul), Agilidad: '#44ff44' (verde)
+                   - Cada barra tiene un color diferente segun el atributo.
+
+                 PARA EL PROFESOR: Este es un buen ejemplo de como los style bindings
+                 pueden usar propiedades de objetos iterados. Cada iteracion del @for
+                 produce una barra con ancho y color diferentes.
+            -->
+            <div class="valor-barra-container">
+              <div class="valor-barra" [style.width.%]="(atributo.valor / VALOR_MAXIMO) * 100" [style.background-color]="atributo.color"></div>
+            </div>
+          </div>
+
+          <!-- BOTON AUMENTAR (+):
+               (click)="aumentarAtributo(atributo)"
+                 - Igual que disminuir, pasa el objeto 'atributo' del loop.
+
+               [disabled]="!puedeSubir(atributo)"
+                 - puedeSubir verifica DOS condiciones:
+                   1. puntosDisponibles() > 0 (quedan puntos)
+                   2. atributo.valor < VALOR_MAXIMO (no llego al maximo)
+                 - Si ALGUNA falla, retorna false, el ! lo invierte a true -> boton disabled.
+          -->
+          <button class="btn-atributo btn-mas" (click)="aumentarAtributo(atributo)" [disabled]="!puedeSubir(atributo)">
+            +
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- =====================================================================
+       SECCION: ESTADISTICAS DERIVADAS (COMPUTED SIGNALS)
+       =====================================================================
+       Muestra las estadisticas del personaje que se calculan automaticamente
+       a partir de los valores de los atributos.
+
+       COMPUTED SIGNALS EN EL TEMPLATE:
+       - {{ vidaTotal() }}     -> 100 + (Fuerza * 10)
+       - {{ manaTotal() }}     -> 50 + (Magia * 15)
+       - {{ velocidad() }}     -> Math.floor(10 + (Agilidad * 2.5))
+       - {{ poderCombate() }}  -> Suma de todos los atributos * 10
+
+       Todos se llaman con () porque son computed signals.
+       Se recalculan AUTOMATICAMENTE cuando los atributos cambian.
+       El alumno puede observar como estos valores cambian en tiempo real
+       al mover los puntos de atributo.
+
+       PARA EL PROFESOR: Este es el momento de demostrar la REACTIVIDAD.
+       Pedir a los alumnos que suban Fuerza y observen como vidaTotal sube.
+       Luego bajar Fuerza y subir Magia para ver como manaTotal sube.
+       Los computed recalculan todo sin que hayamos escrito codigo de "refrescar".
+  -->
+  <div class="stats-derivados">
+    <h2>Estadisticas del Personaje</h2>
+    <div class="stats-grid">
+
+      <!-- Vida: Depende del computed vidaTotal() que usa Fuerza (indice 0) -->
+      <div class="stat-item">
+        <span class="stat-icono">❤️</span>
+        <div class="stat-info">
+          <span class="stat-label">Vida</span>
+          <span class="stat-valor">{{ vidaTotal() }} HP</span>
+        </div>
+      </div>
+
+      <!-- Mana: Depende del computed manaTotal() que usa Magia (indice 1) -->
+      <div class="stat-item">
+        <span class="stat-icono">💙</span>
+        <div class="stat-info">
+          <span class="stat-label">Mana</span>
+          <span class="stat-valor">{{ manaTotal() }} MP</span>
+        </div>
+      </div>
+
+      <!-- Velocidad: Depende del computed velocidad() que usa Agilidad (indice 2)
+           Usa Math.floor() para redondear, asi que siempre muestra un entero.
+      -->
+      <div class="stat-item">
+        <span class="stat-icono">⚡</span>
+        <div class="stat-info">
+          <span class="stat-label">Velocidad</span>
+          <span class="stat-valor">{{ velocidad() }}</span>
+        </div>
+      </div>
+
+      <!-- Poder de Combate: Depende del computed poderCombate() que usa TODOS los atributos.
+           La clase 'destacado' le da un estilo visual diferente (mas grande/resaltado).
+      -->
+      <div class="stat-item destacado">
+        <span class="stat-icono">⚔️</span>
+        <div class="stat-info">
+          <span class="stat-label">Poder de Combate</span>
+          <span class="stat-valor">{{ poderCombate() }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       SECCION: ACCIONES FINALES
+       =====================================================================
+       Botones para resetear los atributos o confirmar el personaje.
+
+       BOTON RESETEAR:
+       (click)="resetearAtributos()"
+         - Sin argumentos, simplemente llama al metodo.
+         - El metodo pone todos los atributos en valor 5.
+
+       BOTON CONFIRMAR CON [disabled] Y EXPRESION COMPUTED:
+       [disabled]="puntosDisponibles() !== 0"
+         - puntosDisponibles() es un computed signal.
+         - !== 0 significa "diferente de cero".
+         - Si quedan puntos por gastar (no es cero), disabled = true -> boton gris.
+         - Solo cuando puntosDisponibles() es EXACTAMENTE 0, disabled = false -> boton activo.
+
+       PARA EL PROFESOR: Notar que usamos puntosDisponibles() !== 0 en vez de
+       !estadoCompleto(). Ambas expresiones son EQUIVALENTES porque
+       estadoCompleto = computed(() => puntosDisponibles() === 0).
+       Podriamos usar cualquiera. Aqui usamos la expresion directa para que
+       los alumnos vean que se pueden usar expresiones complejas en [disabled].
+  -->
+  <div class="acciones-panel">
+    <button class="btn-accion btn-resetear" (click)="resetearAtributos()">Resetear</button>
+    <button class="btn-accion btn-confirmar" (click)="confirmarPersonaje()" [disabled]="puntosDisponibles() !== 0">
+      Confirmar Personaje
+    </button>
+  </div>
+</div>
